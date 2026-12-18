@@ -222,13 +222,11 @@
     abl02_dauer:
       'Dauer unter drei Monaten: Die Arbeitsunfähigkeit hat weniger als drei Monate ununterbrochen ' +
       'bestanden. Ein Anspruch besteht erst ab drei aufeinanderfolgenden Monaten.',
-    kontakt:
-      'Für eine verbindliche Überprüfung kontaktieren Sie bitte unsere Fachpersonen: ' +
-      '062 837 71 71 oder ilp@gastrosocial.ch',
     auf_max720:
       'Die Beitragsbefreiung ist auf maximal 720 Tage begrenzt. Bitte erfassen Sie einen Zeitraum ' +
       'von maximal 720 Tagen. Zeiträume nach Ablauf der 720 Tage müssen durch ILP separat geprüft werden.',
     auf_vor_eintritt: 'Der Beginn der Arbeitsunfähigkeit kann nicht vor dem Eintrittsdatum liegen.',
+    auf_vor_geburt: 'Die Arbeitsunfähigkeit beginnt vor dem Geburtsdatum. Bitte prüfen Sie beide Daten.',
     auf_luecke:
       'Hinweis: Erfassen Sie den gesamten Zeitraum lückenlos. War die versicherte Person ' +
       'zwischenzeitlich vollständig arbeitsfähig, erfassen Sie diesen Zeitraum mit ' +
@@ -387,6 +385,8 @@
     verdict_teil_main: 'Teilweise Beitragsbefreiung (50&nbsp;%)',
     verdict_teil_sub: '{zeitraum} ist die Hälfte des Lohns von den Beiträgen befreit{dauer}.',
     grund_nicht_erfuellt: 'Da die Grundvoraussetzungen nicht erfüllt sind, kann keine Überprüfung einer Beitragsbefreiung vorgenommen werden.',
+    verdict_fachteam_main: 'Individuelle Prüfung durch Fachteam',
+    verdict_fachteam_sub: 'Da es sich in Ihrem Fall um einen Spezialfall handelt, ist eine verbindliche Prüfung durch unser Fachteam erforderlich.',
 
     // Ergebnis: Blöcke
     aktionen_titel: 'Weitere Aktionen',
@@ -586,14 +586,12 @@
     abl02_dauer:
       'Durée inférieure à trois mois : l’incapacité de travail a duré moins de trois mois sans ' +
       'interruption. Le droit n’existe qu’à partir de trois mois consécutifs.',
-    kontakt:
-      'Pour un examen ayant force obligatoire, veuillez contacter nos spécialistes : ' +
-      '062 837 71 71 ou ilp@gastrosocial.ch',
     auf_max720:
       'La libération des cotisations est limitée à 720 jours au maximum. Veuillez saisir une période ' +
       'de 720 jours au maximum. Les périodes postérieures aux 720 jours doivent être examinées ' +
       'séparément par l’ILP.',
     auf_vor_eintritt: 'Le début de l’incapacité de travail ne peut pas être antérieur à la date d’entrée.',
+    auf_vor_geburt: 'L’incapacité de travail commence avant la date de naissance. Veuillez vérifier les deux dates.',
     auf_luecke:
       'Remarque : saisissez l’ensemble de la période sans interruption. Si la personne assurée a été ' +
       'entre-temps pleinement apte au travail, saisissez cette période avec une incapacité de ' +
@@ -755,6 +753,8 @@
     verdict_teil_main: 'Libération partielle des cotisations (50&nbsp;%)',
     verdict_teil_sub: '{zeitraum}, la moitié du salaire est libérée des cotisations{dauer}.',
     grund_nicht_erfuellt: 'Les conditions de base n’étant pas remplies, l’examen d’une libération des cotisations ne peut pas être effectué.',
+    verdict_fachteam_main: 'Examen individuel par notre équipe spécialisée',
+    verdict_fachteam_sub: 'Votre situation étant un cas particulier, un examen ayant force obligatoire par notre équipe spécialisée est nécessaire.',
 
     // Ergebnis: Blöcke
     aktionen_titel: 'Autres actions',
@@ -954,14 +954,12 @@
     abl02_dauer:
       'Durata inferiore a tre mesi: l’incapacità al lavoro è durata meno di tre mesi senza ' +
       'interruzione. Il diritto sussiste soltanto a partire da tre mesi consecutivi.',
-    kontakt:
-      'Per una verifica vincolante voglia contattare i nostri specialisti: ' +
-      '062 837 71 71 oppure ilp@gastrosocial.ch',
     auf_max720:
       'L’esonero dai contributi è limitato a un massimo di 720 giorni. Voglia inserire un periodo ' +
       'di al massimo 720 giorni. I periodi successivi ai 720 giorni devono essere verificati ' +
       'separatamente da ILP.',
     auf_vor_eintritt: 'L’inizio dell’incapacità al lavoro non può essere anteriore alla data di entrata.',
+    auf_vor_geburt: 'L’incapacità al lavoro inizia prima della data di nascita. Voglia verificare entrambe le date.',
     auf_luecke:
       'Nota: inserisca l’intero periodo senza interruzioni. Se nel frattempo la persona assicurata è ' +
       'stata pienamente abile al lavoro, inserisca questo periodo con un’incapacità al lavoro ' +
@@ -1120,6 +1118,8 @@
     verdict_teil_main: 'Esonero parziale dai contributi (50&nbsp;%)',
     verdict_teil_sub: '{zeitraum} la metà del salario è esonerata dai contributi{dauer}.',
     grund_nicht_erfuellt: 'Poiché le condizioni di base non sono soddisfatte, non è possibile verificare un esonero dai contributi.',
+    verdict_fachteam_main: 'Verifica individuale da parte del team specializzato',
+    verdict_fachteam_sub: 'Poiché nel Suo caso si tratta di un caso particolare, è necessaria una verifica vincolante da parte del nostro team specializzato.',
 
     // Ergebnis: Blöcke
     aktionen_titel: 'Altre azioni',
@@ -2233,10 +2233,24 @@
       </div>`;
   }
 
+  // Auswertung der fünf Grundvoraussetzungen (Fragen 1–3: «Nein» schliesst aus;
+  // Frage 4 Urlaub und Frage 5 Invalidenrente: «Ja» ist ein Spezialfall):
+  //   'fehlend'   – nicht alle Fragen beantwortet
+  //   'ok'        – normale Anspruchsberechnung
+  //   'ablehnung' – mindestens eine der Fragen 1–3 mit «Nein» (hat Vorrang)
+  //   'fachteam'  – Fragen 1–3 erfüllt, aber Urlaub und/oder Invalidenrente «Ja»
+  function grundStatus(g) {
+    if (['f1', 'f2', 'f3', 'f4', 'f5'].some(k => g[k] == null)) return 'fehlend';
+    if (g.f1 === 'nein' || g.f2 === 'nein' || g.f3 === 'nein') return 'ablehnung';
+    if (g.f4 === 'ja' || g.f5 === 'ja') return 'fachteam';
+    return 'ok';
+  }
+
   function pruefeGrund() {
     const g = state.grund;
-    if (Object.values(g).some(v => v === null)) {
-      return { ok: false, fehlend: true, saetze: [] };
+    const status = grundStatus(g);
+    if (status === 'fehlend') {
+      return { ok: false, fehlend: true, fachteam: false, saetze: [] };
     }
     const saetze = [];
     if (g.f1 === 'nein') saetze.push(TB.f1_nein);
@@ -2244,7 +2258,7 @@
     if (g.f3 === 'nein') saetze.push(TB.f3_nein);
     if (g.f4 === 'ja') saetze.push(TB.f4_ja);
     if (g.f5 === 'ja') saetze.push(TB.f5_ja);
-    return { ok: saetze.length === 0, fehlend: false, saetze };
+    return { ok: status === 'ok', fehlend: false, fachteam: status === 'fachteam', saetze };
   }
 
   function stepPerson() {
@@ -2652,14 +2666,15 @@
     return { cls: 'is-blau', main: t('verdict_teil_main'), sub: t('verdict_teil_sub', { zeitraum, dauer }) };
   }
 
-  function ablehnungBlock(titel, fixSatz, saetze, ohneKontakt) {
+  // Rote Ergebnisbox. Die Kontaktangaben stehen nicht hier, sondern bei allen
+  // Ergebnissen einmal in der Box «Fragen zum Ergebnis?» (fragenBox).
+  function ablehnungBlock(main, sub, saetze) {
     return `
       <div class="bbr-result bbr-result-neg">
-        ${verdictCard({ cls: 'is-rot', main: t('verdict_keine_main'), sub: fixSatz })}
+        ${verdictCard({ cls: 'is-rot', main, sub })}
         <ul class="bbr-result-list">
           ${saetze.map(s => `<li>${s}</li>`).join('')}
         </ul>
-        ${ohneKontakt ? '' : `<p class="bbr-kontakt">${TB.kontakt}</p>`}
       </div>`;
   }
 
@@ -2712,9 +2727,12 @@
     const g = pruefeGrund();
     if (!g.ok) {
       return `<div class="bbr-card">
-        ${ablehnungBlock(t('titel'),
-          t('grund_nicht_erfuellt'),
-          g.saetze)}
+        ${g.fachteam
+          ? ablehnungBlock(t('verdict_fachteam_main'), t('verdict_fachteam_sub'), g.saetze)
+          : ablehnungBlock(t('verdict_keine_main'), t('grund_nicht_erfuellt'), g.saetze)}
+        <div class="bbr-bloecke">
+          ${fragenBox()}
+        </div>
         <div class="bbr-actions">
           <button class="bbr-btn bbr-btn-ghost" data-action="restart">${t('neu_starten')}</button>
         </div></div>`;
@@ -2724,7 +2742,7 @@
 
     if (!r.anspruch) {
       return `<div class="bbr-card">
-        ${ablehnungBlock(t('titel'), TB.abl02_fix, r.gruende, true)}
+        ${ablehnungBlock(t('verdict_keine_main'), TB.abl02_fix, r.gruende)}
         <div class="bbr-bloecke">
           ${weitereAktionenBox('pdf-stufe1')}
           ${fragenBox()}
@@ -3240,7 +3258,31 @@
     return false;
   }
 
+  // Tastaturbedienung: render() baut den Inhalt neu auf, dabei ginge der Fokus
+  // verloren und die Tabulatortaste begänne wieder oben (z. B. nach der Auswahl
+  // bei Frage 3 zurück zu Frage 1). Deshalb wird das fokussierte Element vor dem
+  // Neuaufbau gemerkt und danach wieder fokussiert, solange der Schritt gleich bleibt.
+  let renderSchritt = null;
+  function fokusSelektor() {
+    const el = document.activeElement;
+    if (!el || !root || !root.contains(el)) return null;
+    const q = v => String(v).replace(/["\\]/g, '\\$&');
+    if (el.id) return `[id="${q(el.id)}"]`;
+    const zeile = el.closest('.bbr-periode');
+    const vor = zeile ? `.bbr-periode[data-idx="${q(zeile.dataset.idx)}"] ` : '';
+    if (el.dataset.field) return `${vor}[data-field="${q(el.dataset.field)}"]`;
+    if (el.type === 'radio' && el.name) return `input[type="radio"][name="${q(el.name)}"][value="${q(el.value)}"]`;
+    if (el.dataset.action) {
+      return `${vor}[data-action="${q(el.dataset.action)}"]`
+        + (el.dataset.idx != null ? `[data-idx="${q(el.dataset.idx)}"]` : '')
+        + (el.dataset.lang ? `[data-lang="${q(el.dataset.lang)}"]` : '');
+    }
+    return null;
+  }
+
   function render() {
+    const fokus = renderSchritt === state.step ? fokusSelektor() : null;
+    renderSchritt = state.step;
     root.classList.add('bbr-root');
     root.setAttribute('lang', I18N.sprache());
     const body =
@@ -3256,6 +3298,10 @@
         ${body}
       </div>`;
     bind();
+    if (fokus) {
+      const ziel = root.querySelector(fokus);
+      if (ziel && !ziel.disabled) { try { ziel.focus({ preventScroll: true }); } catch (e) { /* ignorieren */ } }
+    }
   }
 
   /* ----- Event-Bindings ----- */
@@ -3605,6 +3651,8 @@
       const v = parseAufDatum(p.von);
       if (!v) return zeile + t('val_von_fehlt');
       if (aufVorEintritt(p.von)) return zeile + t('auf_vor_eintritt');
+      const b0 = p.bisAufWeiteres ? null : parseAufDatum(p.bis);
+      if (aufVorGeburt(v, b0, parseISO(state.person.geburtsdatum))) return zeile + t('auf_vor_geburt');
       if (!p.bisAufWeiteres) {
         if (istUngueltig(rowEl, 'bis')) return zeile + t('val_bis_ungueltig');
         if (aufDatumAusserhalb(p.bis)) return zeile + aufDatumFehlerText();
@@ -3620,6 +3668,13 @@
       if (j >= 0) return zeile + aufUeberschneidungText(j);
     }
     return null;
+  }
+
+  // Beginn oder Ende der Arbeitsunfähigkeit liegt vor dem Geburtsdatum (Date-Werte,
+  // bis darf fehlen). Ohne Geburtsdatum keine Aussage.
+  function aufVorGeburt(von, bis, geburt) {
+    if (!geburt) return false;
+    return !!((von && von < geburt) || (bis && bis < geburt));
   }
 
   // Prozentfeld «Arbeitsunfähigkeit (in %)»: nur ganze Zahlen von 0 bis 100.
