@@ -3377,14 +3377,23 @@
           else if (f === 'von') { p.von = dateValue(inp); updateAufDatumFehler(rowEl, 'von', p.von); refreshTage(rowEl, idx); update720Warn(); }
           else if (f === 'bis') { p.bis = dateValue(inp); updateAufDatumFehler(rowEl, 'bis', p.bis); refreshTage(rowEl, idx); update720Warn(); }
           else if (f === 'grad') {
-            // nur ganze Zahlen 0–100 zulassen (keine Punkte/Kommas)
-            let digits = inp.value.replace(/\D/g, '');
-            if (digits !== '') digits = String(Math.min(100, parseInt(digits, 10)));
+            const digits = gradEingabe(inp.value, p.grad);
             if (inp.value !== digits) inp.value = digits;
             p.grad = digits;
           }
           else if (f === 'baw') { p.bisAufWeiteres = inp.checked; render(); return; }
           updateAddButton();
+        });
+        // Einfügen (Copy & Paste) ins Prozentfeld: nur als Ganzes gültige Werte übernehmen
+        if (f === 'grad') inp.addEventListener('paste', e => {
+          e.preventDefault();
+          const text = (e.clipboardData || window.clipboardData).getData('text');
+          const von = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+          const bis = inp.selectionEnd == null ? inp.value.length : inp.selectionEnd;
+          const neu = gradEinfuegen(inp.value, von, bis, text);
+          if (neu === null || neu === inp.value) return;
+          inp.value = neu;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
         });
       });
     });
@@ -3611,6 +3620,27 @@
       if (j >= 0) return zeile + aufUeberschneidungText(j);
     }
     return null;
+  }
+
+  // Prozentfeld «Arbeitsunfähigkeit (in %)»: nur ganze Zahlen von 0 bis 100.
+  // Alles ausser Ziffern (Punkt, Komma, Sonderzeichen) wird ignoriert. Ergäbe die
+  // Eingabe einen Wert über 100, bleibt der bisherige Wert stehen (keine
+  // automatische Korrektur auf 100).
+  function gradEingabe(roh, bisher) {
+    const digits = String(roh).replace(/\D/g, '');
+    if (digits === '') return '';
+    const n = parseInt(digits, 10);
+    return n > 100 ? String(bisher) : String(n);
+  }
+
+  // Einfügen ins Prozentfeld: Der eingefügte Text muss selbst eine ganze Zahl sein
+  // (sonst würde aus «65,5» stillschweigend «655» bzw. aus «5,5» eine «55») und der
+  // entstehende Wert darf 100 nicht übersteigen. Sonst null = Feld bleibt unverändert.
+  function gradEinfuegen(wert, von, bis, text) {
+    const t = String(text).trim();
+    if (!/^\d+$/.test(t)) return null;
+    const n = parseInt(wert.slice(0, von) + t + wert.slice(bis), 10);
+    return n > 100 ? null : String(n);
   }
 
   /* ---------------------------------------------------------------------------
