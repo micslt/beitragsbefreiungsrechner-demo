@@ -1,0 +1,1374 @@
+/*
+ * Beitragsbefreiungsrechner (Pensionskasse) für gastrosocial.ch
+ * Alle Regeln greifen nur innerhalb des Containers (.bbr-root bzw. .bbr-*).
+ * Die Klasse .bbr-root setzt das Skript selbst auf <div id="beitragsrechner">.
+ * Aufbau: 1. Farbpalette und Grundlagen, 2. Grundlayout, 3. GastroSocial-Design.
+ */
+
+/* ---- 1. Grundlagen ------------------------------------------------------- */
+/* Reset ohne Spezifität (:where), damit er keine Regel des Rechners übersteuert */
+:where(.bbr-root, .bbr-root *, .bbr-root *::before, .bbr-root *::after) {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+.bbr-root {
+  --transition: all 0.3s ease;
+  font-family: inherit;   /* übernimmt die Schrift der Website */
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+:where(.bbr-root) :where(a) { text-decoration: none; color: inherit; }
+:where(.bbr-root) :where(ul) { list-style: none; }
+:where(.bbr-root) :where(h1, h2, h3, h4) { font-weight: 700; line-height: 1.2; color: var(--white); }
+:where(.bbr-root) :where(h3) { font-size: 1.25rem; }
+:where(.bbr-root) :where(p) { color: var(--gray-light); }
+
+/* GastroSocial – Farbpalette */
+.bbr-root {
+  /* Basis */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-black-light: #161616;
+  --color-text: #333333;
+
+  /* Blau (Primärfarbe) */
+  --color-blue: #3975ab; /* Primärfarbe */
+  --color-blue-dark: #20578a; /* Primär Hover */
+  --color-blue-dark-hover: #023867;
+  --color-blue-light: #a1d8ff;
+  --color-blue-lightest: #e6f6ff;
+  --color-blue-gradient-start: #0f4880;
+  --color-blue-gradient-end: #326aa1;
+  --color-blue-gradient-primary-end: #2f6ba7;
+
+  /* Türkis / Grün */
+  --color-turquoise: #4bb0c9;
+  --color-turquoise-dark: #2b798c;
+  --color-green: #399cab;
+  --color-green-gradient-start: rgba(124, 180, 180, 0.4);
+  --color-green-gradient-end: rgba(153, 204, 204, 0.4);
+
+  /* Rot */
+  --color-red: #ab4a5d;
+  --color-red-error: #bd3249; /* Fehlermeldungen */
+
+  /* Sand / Orange */
+  --color-sand: #dcd3ce;
+  --color-orange: #cc9933;
+
+  /* Grau */
+  --color-grey-bg: #f0f0f0;
+  --color-grey-dark-new: #666666;
+  --color-grey: #a3a3a3;
+  --color-grey-darker: #525252; /* Meta-Text */
+  --color-grey-dark: #393737;
+  --color-grey-light: #ededed; /* Disabled Text */
+  --color-grey-lighter: #e0e0e0; /* Disabled Rahmen */
+  --color-grey-lightest: #f8f8f8; /* Disabled Hintergrund */
+  --color-grey-gradient-start: #f7f7f9;
+  --color-grey-gradient-end: #e9ebef;
+
+  /* Disabled */
+  --color-disabled: #94a3b2;
+  --color-disabled-selection: #dadada;
+
+  /* Chatbot */
+  --color-chatbot-header-bg: #0a7bb0;
+  --color-chatbot-navy: #0d3256;
+  --color-chatbot-border: #cccccc;
+
+  /* Verläufe */
+  --gradient-blue: linear-gradient(90deg, #0f4880, #326aa1);
+  --gradient-primary: linear-gradient(90deg, #3975ab, #2f6ba7);
+  --gradient-grey: linear-gradient(90deg, #f7f7f9, #e9ebef);
+  --gradient-green: linear-gradient(90deg, rgba(124, 180, 180, 0.4), rgba(153, 204, 204, 0.4));
+}
+
+/* ---- 2. Grundlayout ------------------------------------------------------ */
+
+.bbr-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.bbr-tag {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--secondary);
+  background: rgba(14, 165, 233, 0.1);
+  border: 1px solid rgba(14, 165, 233, 0.25);
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+.bbr-disclaimer {
+  font-size: 0.85rem;
+  color: var(--gray-light);
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* ---------- Stepper ---------- */
+.bbr-stepper {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.bbr-stepper li {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--gray);
+  text-align: center;
+  position: relative;
+}
+
+/* Verbindungslinie zum vorherigen Schritt – liegt hinter den (opaken) Kreisen */
+.bbr-stepper li::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: #334155;
+  z-index: 0;
+}
+.bbr-stepper li:first-child::before { display: none; }
+/* Linie ist eingefärbt, sobald der Schritt erreicht (done) oder aktiv ist */
+.bbr-stepper li.done::before,
+.bbr-stepper li.active::before { background: var(--primary); }
+
+.bbr-step-num {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--dark-light);
+  border: 1px solid #334155;
+  color: var(--gray-light);
+  font-weight: 600;
+}
+
+.bbr-stepper li.active .bbr-step-num {
+  background: var(--gradient-primary);
+  border-color: transparent;
+  color: #fff;
+}
+.bbr-stepper li.active .bbr-step-label { color: var(--light); }
+
+.bbr-stepper li.done .bbr-step-num {
+  background: #2a3350; /* opak, damit die Linie nicht durchscheint */
+  border-color: var(--primary);
+  color: #a5b4fc;
+}
+
+/* Besuchte Schritte sind anklickbar (Rücksprung) */
+.bbr-stepper li.clickable { cursor: pointer; }
+.bbr-stepper li.clickable:hover .bbr-step-num { background: var(--primary); color: #fff; }
+.bbr-stepper li.clickable:hover .bbr-step-label { color: var(--light); }
+
+/* ---------- Card ---------- */
+.bbr-card {
+  background: var(--dark-light);
+  border: 1px solid #1f2b3e;
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  box-shadow: var(--shadow-lg);
+}
+
+.bbr-h2 {
+  font-size: 1.4rem;
+  margin-bottom: 20px;
+}
+
+/* ---------- Infobox ---------- */
+.bbr-infobox p { margin-bottom: 14px; color: var(--gray-light); }
+.bbr-infobox p:last-child { margin-bottom: 0; }
+.bbr-note {
+  font-size: 0.85rem;
+  color: var(--gray);
+  border-left: 3px solid var(--secondary);
+  padding-left: 14px;
+}
+
+/* ---------- Fragen / Radios ---------- */
+.bbr-question { margin-bottom: 22px; }
+.bbr-q-text { color: var(--light); margin-bottom: 10px; }
+/* Schritt 2, Desktop: Ja/Nein rechts neben der Frage in derselben Zeile,
+   rechtsbündig und vertikal mittig; lange Fragen brechen um. Hinweis- und
+   Erklärboxen laufen darunter über die volle Breite. Mobile: siehe unten
+   (Frage oben, Ja/Nein darunter). */
+@media (min-width: 681px) {
+  .bbr-q-zeile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 24px;
+    align-items: center;
+  }
+  .bbr-q-zeile .bbr-q-text { margin-bottom: 0; }
+  .bbr-q-zeile > .bbr-radio-group { flex-wrap: nowrap; }
+  .bbr-q-zeile > .bbr-inline-hinweis,
+  .bbr-q-zeile > .bbr-tip-box { grid-column: 1 / -1; }
+  .bbr-q-zeile > .bbr-tip-box { margin: 12px 0 0; }
+  .bbr-q-haupt .bbr-info-tip { margin: 8px 0 0; }
+}
+/* «Alle Grundvoraussetzungen treffen zu»: Text links, sekundärer Button rechts
+   (bündig mit Ja/Nein) */
+.bbr-alle-ok {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 4px;
+}
+.bbr-alle-ok p { flex: 1 1 280px; margin: 0; color: var(--light); }
+.bbr-alle-ok .bbr-btn { padding: 10px 18px; font-size: 0.9rem; }
+/* Lohnprogramm-Frage: eigener Abschnitt mit dezenter Trennlinie */
+.bbr-q-abschnitt {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.bbr-q-abschnitt .bbr-question { margin-bottom: 0; }
+
+.bbr-radio-group { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.bbr-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  border: 1px solid #334155;
+  background: var(--dark);
+  color: var(--gray-light);
+  cursor: pointer;
+  transition: var(--transition);
+  user-select: none;
+}
+.bbr-radio:hover { border-color: var(--primary); }
+.bbr-radio.checked {
+  border-color: var(--primary);
+  background: rgba(99, 102, 241, 0.12);
+  color: var(--white);
+}
+.bbr-radio input { accent-color: var(--primary); }
+
+/* Inline-Ablehnung / -Hinweis direkt bei der Frage */
+.bbr-question-warn { border-left: 3px solid var(--accent); padding-left: 14px; }
+.bbr-question-info { border-left: 3px solid var(--secondary); padding-left: 14px; }
+
+.bbr-inline-hinweis {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  animation: bbr-fade 0.2s ease;
+}
+/* Info-Schalter unter der Frage: benannter Button mit Touch-taugliche Flaeche,
+   klappt die Erklaerbox auf. Ersetzt den title-Tooltip, der auf iOS Safari
+   nicht bedienbar ist (kein Hover, kein Long-Press-Tooltip). */
+.bbr-info-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0 0 4px;
+  padding: 6px 12px 6px 8px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.10);
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition);
+  -webkit-tap-highlight-color: transparent;
+}
+.bbr-info-tip:hover { background: rgba(99, 102, 241, 0.2); border-color: var(--primary); }
+.bbr-info-tip.is-open { background: rgba(99, 102, 241, 0.2); border-color: var(--primary); }
+.bbr-info-tip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bbr-tip-box {
+  margin: 10px 0 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  border-left: 3px solid var(--primary);
+  background: rgba(99, 102, 241, 0.08);
+  animation: bbr-fade 0.2s ease;
+}
+.bbr-tip-box[hidden] { display: none; }
+.bbr-tip-box p { margin: 0; font-size: 0.88rem; line-height: 1.55; color: var(--gray-light); }
+.bbr-tip-box p + p { margin-top: 10px; }
+.bbr-field-row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 22px; }
+.bbr-field-row > .bbr-field,
+.bbr-field-row > .bbr-question { flex: 1 1 220px; margin-bottom: 0; }
+.bbr-inline-hinweis p { margin: 0; color: var(--gray-light); }
+.bbr-inline-hinweis p + p { margin-top: 8px; }
+.bbr-inline-hinweis ul { margin: 6px 0 0; padding-left: 20px; color: var(--gray-light); list-style: disc; }
+.bbr-inline-hinweis li { margin: 2px 0; display: list-item; }
+.bbr-inline-hinweis.is-block {
+  background: rgba(244, 63, 94, 0.1);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+}
+.bbr-inline-hinweis.is-info {
+  background: rgba(14, 165, 233, 0.1);
+  border: 1px solid rgba(14, 165, 233, 0.3);
+}
+/* Icons: Outline (Lucide-Stil), Farbe über currentColor */
+/* fill: none auch per CSS: Eine globale Regel der einbindenden Seite (z. B.
+   svg { fill: currentcolor } auf gastrosocial.ch) übersteuert sonst das
+   fill-Attribut und füllt die Outline-Icons aus. */
+.bbr-icon { display: inline-block; flex: none; vertical-align: middle; fill: none; }
+.bbr-inline-icon { flex-shrink: 0; display: inline-flex; line-height: 1; padding-top: 1px; }
+.bbr-inline-hinweis.is-info .bbr-inline-icon { color: var(--secondary); }
+.bbr-inline-hinweis.is-block .bbr-inline-icon { color: #fb7185; }
+.bbr-inline-hinweis.is-block p { color: var(--light); }
+/* Schritt 4: einheitlich 16 px Abstand unter dynamisch eingeblendeten
+   Hinweis-, Info- und Warnboxen */
+.bbr-step-auf .bbr-inline-hinweis { margin-bottom: 16px; }
+/* Box am Ende der Pflichtfrage: Fragenabstand (22 px) entfällt, es gelten die 16 px */
+.bbr-step-auf .bbr-question:has(> .bbr-inline-hinweis:last-child) { margin-bottom: 0; }
+/* Letzte Box bzw. Fehlermeldung direkt über den Buttons: 16 px statt 28 px */
+.bbr-step-auf:has(#bbr-720-warn > .bbr-inline-hinweis) #bbr-auf-error:empty + .bbr-actions,
+.bbr-step-auf:has(#bbr-luecke-warn > .bbr-inline-hinweis):has(#bbr-720-warn:empty) #bbr-auf-error:empty + .bbr-actions,
+.bbr-step-auf:has(#bbr-ereignis-frage .bbr-inline-hinweis):has(#bbr-luecke-warn:empty):has(#bbr-720-warn:empty) #bbr-auf-error:empty + .bbr-actions,
+.bbr-step-auf:has(> .bbr-inline-hinweis):has(#bbr-ereignis-frage:empty):has(#bbr-luecke-warn:empty):has(#bbr-720-warn:empty) #bbr-auf-error:empty + .bbr-actions { margin-top: 0; }
+/* Infoboxen unter «Zeile hinzufügen»: 16 px Abstand zur Schaltfläche */
+.bbr-step-auf .bbr-add-wrap { margin-bottom: 16px; }
+.bbr-step-auf #bbr-auf-error:not(:empty) + .bbr-actions { margin-top: 16px; }
+/* Fehlermeldung zu einem Datumsfeld der Zeile: gleiche rote Box wie in
+   Schritt 3, über die volle Zeilenbreite; das betroffene Feld ist rot umrandet */
+.bbr-date-err[hidden] { display: none; }
+.bbr-periode > .bbr-date-err { grid-column: 1 / -1; }
+.bbr-step-auf .bbr-date-err .bbr-inline-hinweis { margin: 0; animation: none; }
+.bbr-periode .bbr-date-text[aria-invalid="true"] { border-color: var(--accent); }
+/* Schritt 3: Fehler zum Geburtsdatum mit Abstand zum Feld «AHV-Nr. / Referenz» */
+#bbr-person-warn .bbr-inline-hinweis { margin: -10px 0 22px; }
+/* E-Mail-Adressen im Text: blau und unterstrichen */
+.bbr-mail { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.bbr-mail:hover { color: var(--primary-dark, var(--primary)); }
+/* Ergebnis: Hinweis Rentenalter, gut sichtbar mit Abstand oben und unten */
+.bbr-inline-hinweis.bbr-rentenalter-hinweis { margin: 20px 0; }
+
+@keyframes bbr-fade {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Felder ---------- */
+.bbr-field { margin-bottom: 22px; }
+/* Feld-Beschriftungen identisch zu den Fragen (.bbr-q-text), damit alle
+   Beschriftungen in Schritt 3 dieselbe Schriftart/-grösse/-farbe haben. */
+.bbr-field > label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--light);
+}
+
+.bbr-field .bbr-date-text,
+.bbr-periode input,
+.bbr-periode select,
+.bbr-p-tage output {
+  width: 100%;
+  height: 42px;            /* feste, einheitliche Höhe für alle Feldtypen */
+  padding: 0 12px;
+  border-radius: var(--radius);
+  border: 1px solid #334155;
+  background: var(--dark);
+  color: var(--light);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+/* «Tage»-Ausgabe vertikal zentrieren (Block-Element) */
+.bbr-p-tage output { display: flex; align-items: center; justify-content: center; }
+.bbr-field .bbr-date-text:focus,
+.bbr-periode input:focus,
+.bbr-periode select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+.bbr-periode input:disabled { opacity: 0.4; }
+/* ---------- Datumsfeld: Textfeld TT.MM.JJJJ + Kalender-Knopf ----------
+   input[type=date] laesst auf dem Smartphone keine Tastatureingabe zu. Sichtbar
+   ist deshalb ein normales Textfeld; das native Datumsfeld liegt unsichtbar
+   darueber und wird nur als Kalender benutzt (der Picker klappt dadurch bündig
+   unter dem Feld auf). */
+.bbr-datefield { position: relative; display: block; width: 100%; min-width: 0; }
+/* Rahmen für Textfeld, Icon und natives Feld (Bezug der absoluten Positionen) */
+.bbr-datefield .bbr-date-box { position: relative; }
+.bbr-datefield .bbr-date-text {
+  padding-right: 40px;     /* Platz für den Kalender-Knopf */
+  text-align: left;
+  min-width: 0;
+}
+/* Eingabehilfe TT.MM.JJJJ: liegt hinter dem Wert und zeigt den noch fehlenden
+   Teil des Formats; der bereits getippte Teil ist unsichtbar und hält die Breite */
+.bbr-datefield .bbr-date-mask {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 1px;
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--gray);
+  white-space: pre;
+  pointer-events: none;
+}
+.bbr-date-mask-typed { visibility: hidden; }
+.bbr-datefield .bbr-date-text::placeholder { color: transparent; }
+.bbr-datefield .bbr-date-text:disabled ~ .bbr-date-mask { opacity: 0.4; }
+.bbr-datefield .bbr-date-cal {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: transparent;
+  color: var(--gray-light);
+  cursor: pointer;
+}
+.bbr-datefield .bbr-date-cal:hover { color: var(--primary); }
+.bbr-datefield .bbr-date-cal:disabled { opacity: 0.4; cursor: default; }
+/* Nativer Kalender: unsichtbar über dem Feld, faengt selbst keine Klicks ab */
+.bbr-datefield .bbr-date-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  color-scheme: dark;
+}
+/* auch gesperrt unsichtbar (sonst greift die Regel für gesperrte Felder mit opacity 0.4) */
+.bbr-datefield input.bbr-date-native:disabled { opacity: 0; }
+/* Link für die manuelle Eingabe: nur auf Touch-Geräten sichtbar */
+.bbr-datefield .bbr-date-tippen { display: none; }
+/* Touch: das native Datumsfeld liegt unsichtbar über Textfeld und Icon und
+   nimmt den Tipp selbst entgegen -> der Kalender des Geräts öffnet direkt.
+   Im Eingabe-Modus (is-typing) gehen die Tipps wieder an das Textfeld. */
+.bbr-datefield.is-touch .bbr-date-native {
+  pointer-events: auto;
+  z-index: 2;
+  -webkit-appearance: none;
+  appearance: none;
+  font-size: 16px;
+}
+.bbr-datefield.is-touch.is-typing .bbr-date-native { pointer-events: none; }
+.bbr-datefield.is-touch .bbr-date-tippen {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--secondary);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.bbr-datefield.is-touch .bbr-date-tippen:disabled { opacity: 0.4; }
+/* Select gleich hoch wie Inputs: natives Styling entfernen + eigener Pfeil */
+.bbr-periode select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+/* Geburtsdatum nur so breit wie nötig (statt über die ganze Kartenbreite) */
+.bbr-field .bbr-datefield { max-width: 220px; }
+
+/* ---------- AUF-Perioden ---------- */
+.bbr-hint {
+  font-size: 0.85rem;
+  color: var(--gray);
+  margin-bottom: 20px;
+}
+
+.bbr-periode {
+  display: grid;
+  /* Grund | Von | Bis | Tage | Arbeitsunfähigkeit % | Löschen */
+  grid-template-columns: 1.7fr 1.2fr 1.2fr 0.5fr 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 16px;
+  margin-bottom: 14px;
+  background: var(--dark);
+  border: 1px solid #1f2b3e;
+  border-radius: var(--radius);
+}
+.bbr-p-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* Titel direkt über dem Feld; FESTE Höhe (für bis zu 2 Zeilen) hält alle Felder
+   exakt gleich hoch, der Text sitzt unten und damit nah am Eingabefeld. */
+.bbr-p-field > label:not(.bbr-checkbox) {
+  font-size: 0.75rem;
+  color: var(--gray-light);
+  line-height: 1.25;
+  height: 2.8em;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+/* «bis auf weiteres» direkt unter dem Bis-Feld */
+.bbr-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: -3px;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  color: var(--gray-light);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bbr-checkbox input { width: auto !important; height: auto !important; accent-color: var(--primary); }
+.bbr-p-tage output {
+  /* Box-Masse aus der gemeinsamen Feld-Regel; hier nur die Abweichungen */
+  background: var(--dark-light);
+  border-style: dashed;
+  color: var(--gray-light);
+  text-align: center;
+}
+.bbr-row-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 42px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  /* deutlich sichtbar: eingefaerbte Flaeche + Rand in der Akzentfarbe */
+  border: 1px solid rgba(244, 63, 94, 0.55);
+  background: rgba(244, 63, 94, 0.12);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--transition);
+  -webkit-tap-highlight-color: transparent;
+}
+.bbr-row-del .bbr-del-text { display: none; }
+.bbr-row-del:active:not(:disabled) { transform: scale(0.96); }
+.bbr-row-del:hover:not(:disabled) { background: rgba(244, 63, 94, 0.22); border-color: var(--accent); }
+.bbr-row-del:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bbr-row-del:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.bbr-add-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.bbr-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.bbr-btn-ghost:disabled:hover { border-color: #334155; color: var(--gray-light); transform: none; box-shadow: none; }
+.bbr-btn-primary:disabled:hover { transform: none; box-shadow: none; }
+.bbr-add-hint { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--gray-light); }
+.bbr-add-hint .bbr-icon { color: var(--secondary); }
+.bbr-add,
+.bbr-btn-icon { display: inline-flex; align-items: center; gap: 8px; }
+.bbr-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bbr-btn:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+.bbr-add-hint[hidden] { display: none; }
+
+/* ---------- Buttons ---------- */
+.bbr-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+}
+.bbr-actions:has(> :only-child) { justify-content: flex-end; }
+
+.bbr-btn {
+  padding: 12px 26px;
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: var(--transition);
+}
+.bbr-btn-primary { background: var(--gradient-primary); color: #fff; }
+.bbr-btn-primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.bbr-btn-ghost { background: transparent; border-color: #334155; color: var(--gray-light); }
+.bbr-btn-ghost:hover { border-color: var(--primary); color: var(--white); }
+
+/* ---------- Fehler ---------- */
+#bbr-grund-error .bbr-inline-hinweis,
+#bbr-person-error .bbr-inline-hinweis,
+#bbr-auf-error .bbr-inline-hinweis { margin-top: 16px; margin-bottom: 0; }
+.bbr-error {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: rgba(244, 63, 94, 0.1);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  color: #fda4af;
+  font-size: 0.9rem;
+}
+
+/* ---------- Ergebnis ---------- */
+.bbr-result { border-radius: var(--radius); padding: 24px; margin-bottom: 8px; }
+.bbr-result-pos {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.bbr-result-neg {
+  background: rgba(244, 63, 94, 0.08);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+}
+.bbr-result-head { font-size: 1.2rem; font-weight: 700; color: var(--white); margin-bottom: 16px; }
+
+/* Ergebnis-Card: Hauptaussage mit vertikaler Akzentlinie (Design-Tokens wie
+   .esr-verdict im Eintrittsschwellenrechner). Rot = keine Befreiung,
+   Blau = Befreiung mit Unterbrüchen / wechselnd / teilweise, Grün = durchgehend 100 %. */
+.bbr-verdict {
+  padding: 22px 24px;
+  margin-bottom: 20px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 5px solid var(--gray);
+  background: rgba(255, 255, 255, 0.03);
+}
+/* Klassen historisch benannt: is-gruen = Blau #3975ab, is-blau = Orange #cc9933, is-rot = Rot #ab4a5d */
+.bbr-verdict.is-gruen { border-left-color: #3975ab; background: rgba(57, 117, 171, 0.16); }
+.bbr-verdict.is-rot { border-left-color: #ab4a5d; background: rgba(171, 74, 93, 0.16); }
+.bbr-verdict.is-blau { border-left-color: #cc9933; background: rgba(204, 153, 51, 0.14); }
+.bbr-verdict-main {
+  margin: 0 0 8px;
+  /* max. 2rem: «Vollständige Beitragsbefreiung (100 %)» passt auf Desktop in eine Zeile */
+  font-size: clamp(1.6rem, 4.5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--white);
+}
+.bbr-verdict-sub { color: var(--gray-light); font-size: 0.92rem; line-height: 1.5; }
+.bbr-result-neg .bbr-verdict { margin-bottom: 16px; }
+.bbr-result-fix { color: var(--light); margin-bottom: 14px; }
+.bbr-result-list { margin: 0 0 16px; padding-left: 0; list-style: none; display: grid; gap: 10px; }
+.bbr-result-list li {
+  padding: 12px 14px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+  border-left: 3px solid var(--accent);
+  font-size: 0.9rem;
+  color: var(--gray-light);
+}
+
+/* Feste Spaltenbreiten (table-layout: fixed): die Bezeichnungsspalte ist in allen
+   zweispaltigen Ergebnistabellen exakt 45 % breit, damit die Werte-Spalte überall
+   am selben horizontalen Startpunkt beginnt (Wartefrist, Beitragsbefreit ab,
+   Lohnanteil-Zeiträume, Meldepflichtiger Lohn). */
+.bbr-summary { width: 100%; border-collapse: collapse; margin-bottom: 8px; table-layout: fixed; }
+.bbr-summary th,
+.bbr-summary td {
+  text-align: left;
+  padding: 12px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.bbr-summary th { color: var(--gray-light); font-weight: 500; width: 45%; }
+/* Einheitliche linke Fluchtlinie: erste Spalte ohne Einzug, bündig mit den
+   Abschnittstiteln und «Monatsdetails anzeigen» */
+.bbr-summary th:first-child,
+.bbr-summary td:first-child { padding-left: 0; }
+.bbr-summary td { color: var(--light); }
+
+.bbr-abschnitt-title {
+  font-size: 1rem;
+  margin: 20px 0 4px;
+  color: var(--white);
+}
+
+/* Trenner innerhalb der gemeinsamen Ergebnis-Box */
+.bbr-trenner {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin: 22px 0 18px;
+}
+/* Aufschlüsselung "Beitragsbefreiter Lohnanteil nach Zeitraum": Prozentwert in
+   der linken Spalte (fett, wie ein Label), Zeitraum rechts – analog "Wartefrist". */
+.bbr-abschnitte th { color: var(--light); font-weight: 400; white-space: nowrap; }
+
+/* Datumsbereich mit festen Spalten: Das Von-Datum beginnt linksbündig am
+   Startpunkt der Werte-Spalte (bündig mit einzelnen Werten wie "Beitragsbefreit
+   ab"). Da alle Datumswerte das gleiche Format TT.MM.JJJJ haben, ist die Von-Spalte
+   bei allen Zeiträumen gleich breit – Trennzeichen (–) und Enddatum stehen dadurch
+   bei mehreren Zeiträumen exakt untereinander. */
+.bbr-range { display: grid; grid-template-columns: max-content max-content auto; column-gap: 6px; align-items: baseline; }
+.bbr-range-von { text-align: left; white-space: nowrap; }
+.bbr-range-sep { text-align: center; }
+.bbr-range-bis { text-align: left; white-space: nowrap; }
+
+/* dreispaltige Tabelle (zu deklarierende Löhne): inhaltsbasierte Spaltenbreiten */
+.bbr-3col { table-layout: auto; }
+.bbr-3col th,
+.bbr-3col td { width: auto; }
+.bbr-3col thead th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gray);
+}
+.bbr-3col td:last-child,
+.bbr-3col th:last-child { text-align: right; white-space: nowrap; }
+.bbr-3col th:first-child,
+.bbr-3col td:first-child { padding-left: 0; }
+/* Desktop-/Mobile-Bezeichnungen der Monatsdetails (Umschaltung unter 768 px) */
+.bbr-3col .bbr-sm { display: none; }
+
+/* AUF-Grad-Erklärung als Infobox-Tabelle (ersetzt den Fliesstext). Feste
+   Spaltenbreiten (table-layout: fixed): die erste Spalte ist 45 % breit – wie
+   die Bezeichnungsspalte (th) der Ergebnistabellen –, damit die zweite Spalte
+   "Beitragsbefreiter Lohnanteil" bündig unter den Werten oben (z. B. "Nein",
+   "Variabler Lohn") beginnt. */
+.bbr-grad-tabelle { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 0.85rem; color: var(--gray-light); }
+/* Kopfzeilen ohne Hinterlegung, auch wenn die einbindende Seite eine setzt
+   (gastrosocial.ch: table thead { background-color: #f0f0f0 }) */
+.bbr-summary thead,
+.bbr-grad-tabelle thead,
+.bbr-lohn-tabelle thead { background: transparent; }
+.bbr-grad-tabelle th,
+.bbr-grad-tabelle td { text-align: left; padding: 3px 0; }
+.bbr-grad-tabelle th:first-child,
+.bbr-grad-tabelle td:first-child { width: 45%; }
+.bbr-grad-tabelle thead th { font-weight: 600; color: var(--light); padding-bottom: 5px; }
+
+/* Bereiche unter dem Ergebnis: Wichtige Hinweise, Benötigte Unterlagen,
+   Weitere Aktionen, Fragen zum Ergebnis. Immer untereinander, volle Breite. */
+.bbr-bloecke { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.bbr-block {
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.bbr-block-head {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 8px; font-size: 1rem; font-weight: 700; color: var(--white);
+}
+.bbr-block-icon { display: inline-flex; color: var(--secondary); }
+.bbr-block > p { margin: 0 0 8px; color: var(--gray-light); font-size: 0.88rem; line-height: 1.5; }
+.bbr-block > p:last-child { margin-bottom: 0; }
+.bbr-hinweise { background: rgba(14, 165, 233, 0.08); border-color: rgba(14, 165, 233, 0.3); }
+/* Weitere Aktionen: Titel + Beschreibung links, Schaltfläche rechts. Die
+   Button-Spalte richtet sich nach der längsten Beschriftung -> alle gleich breit. */
+.bbr-aktionen-liste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 24px;
+  align-items: center;
+}
+.bbr-aktion-text p { margin: 0; color: var(--gray-light); font-size: 0.88rem; line-height: 1.5; }
+.bbr-aktion-text .bbr-aktion-titel { color: var(--light); font-weight: 600; }
+.bbr-aktionen .bbr-btn {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 18px;
+  justify-content: center;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* Benötigte Unterlagen: Liste in derselben Schrift wie der Fliesstext */
+.bbr-unterlagen ul { margin: 4px 0 8px; padding-left: 20px; list-style: disc; color: var(--gray-light); font-size: 0.88rem; line-height: 1.5; }
+.bbr-unterlagen li { display: list-item; margin: 2px 0; }
+.bbr-unterlagen > :last-child { margin-bottom: 0; }
+.bbr-kontakt-liste { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.bbr-kontakt-liste a {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  color: var(--primary); font-weight: 600; text-decoration: none; border-radius: 4px;
+}
+.bbr-kontakt-liste a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.bbr-kontakt-liste a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bbr-kontakt-liste .bbr-icon { color: var(--secondary); }
+.bbr-hinweis-sektion { margin-top: 14px; }
+.bbr-hinweis-titel { font-size: 0.92rem; font-weight: 600; color: var(--light); margin: 0 0 4px; }
+.bbr-hinweise p { margin: 0 0 6px; color: var(--gray-light); font-size: 0.88rem; line-height: 1.5; }
+.bbr-hinweise p:last-child { margin-bottom: 0; }
+.bbr-hinweise ul { margin: 4px 0 0; padding-left: 20px; color: var(--gray-light); font-size: 0.88rem; list-style: disc; }
+.bbr-hinweise li { margin: 2px 0; }
+
+/* Aufklappbare Monatsdetails – dezente Disclosure (Chevron + Text), bündig
+   mit den Bereichen darüber; Trefferfläche 44 px hoch */
+.bbr-monatsdetails { margin: 10px 0 4px; }
+.bbr-monatsdetails > summary {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--primary);
+  font-size: 0.92rem;
+  font-weight: 600;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.bbr-monatsdetails > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.bbr-monatsdetails > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bbr-monatsdetails > summary::-webkit-details-marker { display: none; }
+.bbr-md-chev { display: inline-flex; line-height: 1; transition: transform 0.15s ease; }
+.bbr-monatsdetails[open] .bbr-md-chev { transform: rotate(180deg); }
+/* Referenzalter: Status neutral grau, Handlungsempfehlung blau hervorgehoben */
+.bbr-md-ref td:first-child { white-space: nowrap; padding-right: 12px; }
+.bbr-md-ref .bbr-md-status { color: var(--gray); }
+.bbr-md-ref .bbr-md-abklaeren { color: var(--primary); }
+.bbr-monatsdetails[open] > summary { margin-bottom: 4px; }
+.bbr-monatsdetails > summary .bbr-md-state::after { content: attr(data-zu); }
+.bbr-monatsdetails[open] > summary .bbr-md-state::after { content: attr(data-auf); }
+
+.bbr-kontakt {
+  margin-top: 16px;
+  font-size: 0.85rem;
+  color: var(--gray);
+}
+
+.bbr-stufe2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 16px 20px;
+  background: var(--dark);
+  border: 1px dashed #334155;
+  border-radius: var(--radius);
+}
+.bbr-stufe2 p { margin: 0; color: var(--gray-light); }
+.bbr-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--secondary);
+  background: rgba(14, 165, 233, 0.12);
+  padding: 5px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* ---------- Stufe 2 ---------- */
+/* Eintritt-Frage: Datumsfeld rechts neben den Ja/Nein-Optionen */
+.bbr-eintritt-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.bbr-eintritt-date { display: flex; align-items: center; gap: 8px; }
+.bbr-eintritt-date label { font-size: 0.85rem; color: var(--gray-light); white-space: nowrap; }
+.bbr-eintritt-date input[type="date"] { max-width: 180px; }
+/* Vorsorgeplan-Select im .bbr-field-Kontext */
+.bbr-field select {
+  width: 100%;
+  max-width: 340px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid #334155;
+  background: var(--dark);
+  color: var(--light);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+.bbr-field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+/* CHF-Eingabe */
+.bbr-chf { display: flex; align-items: center; gap: 8px; }
+.bbr-chf > span { color: var(--gray-light); font-size: 0.9rem; }
+.bbr-chf input {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid #334155;
+  background: var(--dark);
+  color: var(--light);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+.bbr-chf input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+/* Variable Monatslöhne – als Tabelle (neuester Monat zuerst) */
+.bbr-lohn-tabelle {
+  width: 100%;
+  max-width: 420px;
+  border-collapse: collapse;
+}
+.bbr-lohn-tabelle thead th {
+  text-align: left;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--gray-light);
+  padding: 8px 10px;
+  border-bottom: 1px solid #334155;
+}
+.bbr-lohn-tabelle thead th:last-child { text-align: right; }
+.bbr-lohn-tabelle td {
+  padding: 6px 10px;
+  border-bottom: 1px solid #1f2b3e;
+  vertical-align: middle;
+}
+.bbr-lohn-monat { color: var(--gray-light); font-size: 0.9rem; white-space: nowrap; }
+.bbr-lohn-tabelle input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  border: 1px solid #334155;
+  background: var(--dark);
+  color: var(--light);
+  font-family: inherit;
+  font-size: 0.95rem;
+  text-align: right;
+}
+.bbr-lohn-tabelle input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+
+/* ---------- Optionales AHV-/Referenz-Feld ---------- */
+.bbr-ahv { margin-top: 0; }
+.bbr-ahv-zeile { display: flex; align-items: center; gap: 10px; }
+.bbr-ahv input {
+  min-width: 0;
+  width: 100%;
+  max-width: 280px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid #334155;
+  background: var(--dark);
+  color: var(--light);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+.bbr-ahv input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+/* Live-Zeichenzähler (x/40), rechts neben dem Eingabefeld auf gleicher Höhe */
+.bbr-ahv-count { flex: none; font-size: 0.78rem; color: var(--gray); font-variant-numeric: tabular-nums; }
+.bbr-optional { color: var(--gray); font-weight: 400; font-size: 0.8rem; }
+.bbr-datenschutz { margin-top: 8px; font-size: 0.78rem; color: var(--gray); }
+.bbr-datenschutz a { color: var(--secondary); text-decoration: underline; }
+.bbr-datenschutz a:hover { color: var(--primary); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 680px) {
+  .bbr-wrap { padding: 0 16px; }
+  .bbr-card { padding: 22px 18px; }
+  .bbr-h2 { font-size: 1.25rem; }
+  .bbr-step-label { display: none; }
+
+  /* Perioden-Zeile: Grund über die volle Breite, darunter Von/Bis und Tage/%,
+     Löschen-Button über die volle Breite mit Klartext-Label */
+  .bbr-periode { grid-template-columns: 1fr 1fr; }
+  .bbr-periode > .bbr-p-field:first-child { grid-column: 1 / -1; }
+  .bbr-p-del { grid-column: 1 / -1; align-items: stretch; margin-top: 4px; order: 2; }
+  .bbr-p-del > label { display: none; }
+  .bbr-p-del .bbr-row-del { width: 100%; height: 44px; }
+  .bbr-p-del .bbr-del-text { display: inline; }
+  /* Labels dürfen auf Mobile mitwachsen (feste 2.8em schneidet zweizeilige Titel ab) */
+  .bbr-p-field > label:not(.bbr-checkbox) { height: auto; min-height: 1.6em; }
+  /* «bis auf weiteres» braucht auf Touch eine grössere Trefferfläche */
+  .bbr-checkbox { margin-top: 4px; font-size: 0.8rem; padding: 4px 0; }
+
+  /* Auswahl-Buttons gleich breit: in einer Zeile teilen sie den Platz, bei
+     Umbruch nimmt jeder die volle Breite -> Kanten liegen immer bündig */
+  .bbr-radio { flex: 1 1 140px; min-height: 44px; }
+
+  /* iOS Safari zoomt beim Fokussieren, wenn die Feld-Schrift < 16px ist */
+  .bbr-field .bbr-date-text,
+.bbr-field select,
+.bbr-periode input,
+.bbr-periode select,
+.bbr-chf input,
+.bbr-ahv input,
+.bbr-lohn-tabelle input { font-size: 16px; }
+  .bbr-field .bbr-datefield { max-width: 100%; }
+  /* Kalender-Knopf als bequemes Tap-Ziel */
+  .bbr-datefield .bbr-date-cal { width: 44px; }
+  .bbr-datefield .bbr-date-text { padding-right: 46px; }
+  .bbr-datefield .bbr-date-mask { font-size: 16px; }
+  /* Von/Bis nebeneinander in Schritt 4: weniger Innenabstand, damit
+     TT.MM.JJJJ vollständig sichtbar ist (Schriftgrösse unverändert) */
+  .bbr-periode { padding: 12px 10px; column-gap: 10px; }
+  .bbr-periode .bbr-datefield .bbr-date-text { padding-left: 8px; padding-right: 22px; }
+  .bbr-periode .bbr-datefield .bbr-date-cal { width: 22px; }
+  .bbr-periode .bbr-datefield .bbr-date-mask { padding-left: 8px; }
+
+  /* Schritt 2 auf Mobile: Frage oben, Ja/Nein darunter. Lohnprogramm-Frage:
+     Info-Button über die volle Breite, Erklärbox vor Ja/Nein */
+  .bbr-q-lohnprogramm { display: flex; flex-direction: column; }
+  .bbr-q-haupt .bbr-info-tip { display: flex; width: 100%; justify-content: center; margin: 0 0 12px; }
+  .bbr-q-lohnprogramm > .bbr-tip-box { order: 1; margin: 0 0 12px; }
+  .bbr-q-lohnprogramm > .bbr-radio-group { order: 2; }
+  .bbr-alle-ok .bbr-btn { width: 100%; }
+  /* Weitere Aktionen: Text oben, Schaltfläche darunter über die volle Breite */
+  .bbr-aktionen-liste { grid-template-columns: 1fr; gap: 8px; }
+  .bbr-aktionen-liste > .bbr-aktion-text:not(:first-child) { margin-top: 10px; }
+  .bbr-aktionen .bbr-btn { white-space: normal; }
+  .bbr-field-row { gap: 16px; }
+
+  /* Buttons nebeneinander mit Umbruch, gleichmässig verteilt */
+  .bbr-actions { flex-wrap: wrap; }
+  .bbr-actions .bbr-btn { flex: 1 1 auto; }
+
+  /* Ergebnis: kompaktere Tabellen, Datumsbereiche dürfen umbrechen */
+  .bbr-result { padding: 18px 14px; }
+  .bbr-verdict { padding: 18px 16px; }
+  .bbr-summary th,
+  .bbr-summary td { padding: 10px 6px; font-size: 0.88rem; }
+  .bbr-range { display: flex; flex-wrap: wrap; column-gap: 6px; align-items: baseline; }
+  /* Zuordnung Arbeitsunfähigkeitsgrad: linke Spalte breiter, keine Trennung
+     innerhalb von «Arbeitsunfähigkeit»; rechts darf mehrzeilig umbrechen */
+  .bbr-hinweise { padding: 16px 14px; }
+  .bbr-grad-tabelle th:first-child,
+  .bbr-grad-tabelle td:first-child { width: 55%; padding-right: 10px; }
+  .bbr-grad-tabelle th,
+  .bbr-grad-tabelle td { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; vertical-align: bottom; }
+  .bbr-grad-tabelle tbody td { vertical-align: top; }
+  .bbr-3col thead th { font-size: 0.7rem; letter-spacing: 0.02em; }
+  .bbr-stufe2 { flex-direction: column; align-items: flex-start; }
+}
+
+/* Monatsdetails Mobile: verkürzte Bezeichnungen, kompakte Zeilen, kein
+   horizontales Scrollen. Desktop und PDF bleiben unverändert (PDF hat eigenes Markup). */
+@media (max-width: 767px) {
+  .bbr-3col .bbr-lg { display: none; }
+  .bbr-3col .bbr-sm { display: inline; }
+  .bbr-3col { table-layout: fixed; }
+  .bbr-3col th,
+  .bbr-3col td {
+    padding: 7px 6px;
+    line-height: 1.3;
+    overflow-wrap: normal;
+    hyphens: manual;
+    vertical-align: top;
+  }
+  .bbr-3col th:first-child,
+  .bbr-3col td:first-child { width: 30%; padding-left: 0; white-space: nowrap; }
+  .bbr-3col th:nth-child(2),
+  .bbr-3col td:nth-child(2) { width: 28%; }
+  .bbr-3col th:last-child,
+  .bbr-3col td:last-child { width: 42%; padding-right: 0; white-space: normal; }
+  .bbr-3col thead th { white-space: nowrap; }
+  .bbr-3col .bbr-md-laufend { display: block; font-size: 0.78rem; color: var(--gray); }
+}
+
+/* Sehr schmale Displays: rechte Überschrift der Grad-Tabelle darf trennen,
+   damit sie in der Hinweisbox bleibt («Arbeitsunfähigkeit» bleibt ungetrennt) */
+@media (max-width: 359px) {
+  .bbr-grad-tabelle th:last-child { hyphens: auto; -webkit-hyphens: auto; }
+}
+
+@media (max-width: 480px) {
+  /* Buttons untereinander, Primäraktion (im DOM zuletzt) zuoberst */
+  .bbr-actions { flex-direction: column-reverse; }
+  .bbr-actions .bbr-btn { width: 100%; }
+}
+
+/* ---- 3. GastroSocial-Design ---------------------------------------------- */
+/* Farben aus der GastroSocial-Farbpalette (Variablen --color-*): Primär #3975ab,
+   Hover #20578a, Fehler #bd3249. Flächen für Hinweis- und Ergebnisboxen sind
+   Palettenfarben mit Transparenz (--gso-*). */
+
+.bbr-root {
+  --primary: var(--color-blue);
+  --primary-dark: var(--color-blue-dark);
+  --secondary: var(--color-blue-gradient-primary-end);
+  --accent: var(--color-red-error);
+  --dark: var(--color-grey-gradient-start);  /* Seitenhintergrund hell */
+  --dark-light: var(--color-white);           /* Kartenhintergrund weiss */
+  /* Eine reguläre Schriftfarbe für Titel, Labels und Fliesstext; Hierarchie
+     über Grösse, Gewicht und Abstand. Blau nur für Interaktion und Akzente. */
+  --text: var(--color-text);
+  --gray: var(--color-grey-darker);           /* Meta-Text */
+  --gray-light: var(--text);
+  --light: var(--text);
+  --white: var(--text);
+  --gradient-primary: var(--color-blue);
+  --radius: 6px;
+  --radius-lg: 8px;
+  --shadow-lg: 0 8px 24px -10px rgba(0, 0, 0, 0.12);
+  /* Abgeleitete Flächen: Palettenfarben mit Transparenz */
+  --gso-fokus: rgba(57, 117, 171, 0.25);           /* Blau #3975ab */
+  --gso-rot-flaeche: rgba(189, 50, 73, 0.08);      /* Rot Fehler #bd3249 */
+  --gso-rot-flaeche-hover: rgba(189, 50, 73, 0.16);
+  --gso-rot-rahmen: rgba(189, 50, 73, 0.35);
+  --gso-gruen-flaeche: rgba(57, 156, 171, 0.10);   /* Grün #399cab */
+  --gso-gruen-rahmen: rgba(57, 156, 171, 0.40);
+  --gso-orange-flaeche: rgba(204, 153, 51, 0.10);  /* Orange #cc9933 */
+  --gso-orange-rahmen: rgba(204, 153, 51, 0.45);
+  --ring: 0 0 0 3px var(--gso-fokus);              /* Fokusring der Seite (style.css) */
+  background: var(--color-white);
+  color: var(--color-text);
+}
+
+/* ----- Karten & Texte ----- */
+.bbr-root .bbr-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-grey-lighter);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.12);
+}
+.bbr-root .bbr-h2,
+.bbr-root .bbr-abschnitt-title { color: var(--color-text); }
+.bbr-root .bbr-q-text { color: var(--color-text); }
+.bbr-root .bbr-disclaimer,
+.bbr-root .bbr-hint,
+.bbr-root .bbr-note,
+.bbr-root .bbr-kontakt { color: var(--color-text); }
+
+/* ----- Stepper ----- */
+.bbr-root .bbr-step-num {
+  background: var(--color-white);
+  border-color: var(--color-grey);
+  color: var(--color-grey-darker);
+}
+.bbr-root .bbr-stepper li::before { background: var(--color-grey-lighter); }
+.bbr-root .bbr-stepper li.done::before,
+.bbr-root .bbr-stepper li.active::before { background: var(--color-blue); }
+.bbr-root .bbr-stepper li.active .bbr-step-num {
+  background: var(--color-blue);
+  border-color: var(--color-blue);
+  color: var(--color-white);
+}
+.bbr-root .bbr-stepper li.done .bbr-step-num {
+  background: var(--color-blue-lightest);
+  border-color: var(--color-blue);
+  color: var(--color-blue);
+}
+.bbr-root .bbr-stepper li.active .bbr-step-label { color: var(--color-blue); }
+.bbr-root .bbr-stepper li.clickable:hover .bbr-step-num { background: var(--color-blue); color: var(--color-white); }
+.bbr-root .bbr-stepper li.clickable:hover .bbr-step-label { color: var(--color-blue); }
+
+/* ----- Eingabefelder ----- */
+.bbr-root .bbr-field .bbr-date-text,
+.bbr-root .bbr-periode input,
+.bbr-root .bbr-periode select,
+.bbr-root .bbr-p-tage output,
+.bbr-root .bbr-field select,
+.bbr-root .bbr-chf input,
+.bbr-root .bbr-lohn-tabelle input,
+.bbr-root .bbr-ahv input {
+  background: var(--color-white);
+  border: 1px solid var(--color-grey);
+  color: var(--color-text);
+}
+.bbr-root input[type="date"],
+.bbr-root .bbr-datefield .bbr-date-native { color-scheme: light; }
+/* Kalender-Knopf im hellen Theme */
+.bbr-root .bbr-datefield .bbr-date-cal { color: var(--color-grey-darker); }
+.bbr-root .bbr-datefield .bbr-date-cal:hover { color: var(--color-blue); }
+.bbr-root .bbr-field .bbr-date-text:focus,
+.bbr-root .bbr-periode input:focus,
+.bbr-root .bbr-periode select:focus,
+.bbr-root .bbr-field select:focus,
+.bbr-root .bbr-chf input:focus,
+.bbr-root .bbr-lohn-tabelle input:focus,
+.bbr-root .bbr-ahv input:focus {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 3px var(--gso-fokus);
+}
+.bbr-root .bbr-p-tage output { background: var(--color-grey-bg); border-style: dashed; color: var(--color-grey-darker); }
+.bbr-root .bbr-p-field > label,
+.bbr-root .bbr-lohn-monat,
+.bbr-root .bbr-checkbox,
+.bbr-root .bbr-field > label { color: var(--color-text); }
+.bbr-root .bbr-periode select {
+  background-color: var(--color-white);
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23525252' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+/* ----- Radios ----- */
+.bbr-root .bbr-radio {
+  background: var(--color-white);
+  border: 1px solid var(--color-grey);
+  color: var(--color-text);
+}
+.bbr-root .bbr-radio:hover { border-color: var(--color-blue); }
+.bbr-root .bbr-radio.checked {
+  background: var(--color-blue-lightest);
+  border-color: var(--color-blue);
+  color: var(--color-blue);
+}
+
+/* ----- Buttons (primär gefüllt blau, ghost = sekundär blau) ----- */
+.bbr-root .bbr-btn-primary { background: var(--color-blue); color: var(--color-white); }
+.bbr-root .bbr-btn-primary:hover { background: var(--color-blue-dark); box-shadow: var(--shadow-lg); }
+.bbr-root .bbr-btn-ghost {
+  background: var(--color-white);
+  border-color: var(--color-blue);
+  color: var(--color-blue);
+}
+.bbr-root .bbr-btn-ghost:hover { background: var(--color-blue-lightest); border-color: var(--color-blue-dark); color: var(--color-blue-dark); }
+
+/* ----- Infoboxen / Hinweise ----- */
+.bbr-root .bbr-inline-hinweis.is-info { background: var(--color-blue-lightest); border-color: var(--color-blue-light); }
+.bbr-root .bbr-inline-hinweis.is-block { background: var(--gso-rot-flaeche); border-color: var(--gso-rot-rahmen); }
+.bbr-root .bbr-inline-hinweis p,
+.bbr-root .bbr-inline-hinweis li { color: var(--color-text); }
+.bbr-root .bbr-inline-hinweis ul { list-style: disc; padding-left: 20px; }
+.bbr-root .bbr-inline-hinweis li { display: list-item; }
+.bbr-root .bbr-infobox p { color: var(--color-text); }
+.bbr-root .bbr-infobox .bbr-note { border-left-color: var(--color-blue); }
+.bbr-root .bbr-error {
+  background: var(--gso-rot-flaeche);
+  border-color: var(--gso-rot-rahmen);
+  color: var(--color-red-error);
+}
+/* Icons: Info blau, Fehler rot */
+.bbr-root .bbr-inline-hinweis.is-info .bbr-inline-icon,
+.bbr-root .bbr-add-hint .bbr-icon,
+.bbr-root .bbr-block-icon,
+.bbr-root .bbr-kontakt-liste .bbr-icon { color: var(--color-blue); }
+.bbr-root .bbr-inline-hinweis.is-block .bbr-inline-icon { color: var(--color-red-error); }
+.bbr-root .bbr-add-hint,
+.bbr-root .bbr-optional { color: var(--color-grey-darker); }
+.bbr-root .bbr-note { border-left-color: var(--color-blue-gradient-primary-end); }
+
+/* ----- Ergebnis-Boxen ----- */
+.bbr-root .bbr-result-pos {
+  background: var(--color-grey-lightest);
+  border: 1px solid var(--color-grey-lighter);
+}
+.bbr-root .bbr-block { background: var(--color-white); border-color: var(--color-grey-lighter); }
+.bbr-root .bbr-hinweise { background: var(--color-blue-lightest); border-color: var(--color-blue-light); }
+.bbr-root .bbr-block-head { color: var(--color-text); }
+.bbr-root .bbr-kontakt-liste a { color: var(--color-blue); }
+.bbr-root .bbr-kontakt-liste a:hover { color: var(--color-blue-dark); }
+.bbr-root .bbr-md-ref .bbr-md-status { color: var(--color-grey-darker); }
+.bbr-root .bbr-md-ref .bbr-md-abklaeren { color: var(--color-blue); }
+.bbr-root .bbr-hinweis-titel { color: var(--color-text); }
+.bbr-root .bbr-hinweise p,
+.bbr-root .bbr-hinweise li { color: var(--color-text); }
+.bbr-root .bbr-result-neg {
+  background: var(--gso-rot-flaeche);
+  border: 1px solid var(--gso-rot-rahmen);
+}
+.bbr-root .bbr-result-head { color: var(--color-blue); }
+/* Ergebnis-Card: Tokens wie .esr-verdict (Eintrittsschwellenrechner); Rot wie «Nicht BVG-pflichtig» */
+.bbr-root .bbr-verdict { background: var(--color-grey-lightest); border-color: var(--color-grey-lighter); border-left-color: var(--color-grey); }
+/* Klassen historisch benannt: is-gruen = Blau #3975ab (volle Befreiung),
+   is-blau = Orange #cc9933 (teilweise/wechselnd), is-rot = Rot #ab4a5d.
+   Flächen und Rahmen sind die mit Weiss aufgehellte Akzentfarbe (deckend). */
+.bbr-root .bbr-verdict.is-gruen { background: #ebf1f7; border-color: #9cbad5; border-left-color: var(--color-blue); }
+.bbr-root .bbr-verdict.is-rot { background: #f7edef; border-color: #d5a5ae; border-left-color: var(--color-red); }
+.bbr-root .bbr-verdict.is-blau { background: #faf5eb; border-color: #e6cc99; border-left-color: var(--color-orange); }
+.bbr-root .bbr-verdict-main { color: var(--color-blue); }
+.bbr-root .bbr-verdict.is-gruen .bbr-verdict-main { color: var(--color-blue); }
+.bbr-root .bbr-verdict.is-rot .bbr-verdict-main { color: var(--color-red); }
+.bbr-root .bbr-verdict.is-blau .bbr-verdict-main { color: var(--color-orange); }
+.bbr-root .bbr-verdict-sub { color: var(--color-text); }
+.bbr-root .bbr-q-abschnitt { border-top-color: var(--color-grey-lighter); }
+.bbr-root .bbr-mail { color: var(--color-blue); }
+.bbr-root .bbr-mail:hover { color: var(--color-blue-dark); }
+.bbr-root .bbr-md-laufend { color: var(--color-grey-darker); }
+.bbr-root .bbr-result-fix { color: var(--color-text); }
+.bbr-root .bbr-result-list li {
+  background: var(--color-white);
+  border-left-color: var(--color-red-error);
+  color: var(--color-text);
+}
+/* Trennlinien unter Haupttiteln: dezent dunkelgrau, überall gleich */
+.bbr-root .bbr-trenner { border-top-color: var(--color-grey); }
+
+/* ----- Tabellen ----- */
+.bbr-root .bbr-summary th { color: var(--color-text); font-weight: 600; }
+/* Zeilen-Labels im Ergebnis (Wartefrist, Prozentwerte, Lohnprogramm …) normal */
+.bbr-root .bbr-summary:not(.bbr-3col) th { font-weight: 400; }
+.bbr-root .bbr-summary td { color: var(--color-text); }
+.bbr-root .bbr-summary th,
+.bbr-root .bbr-summary td { border-bottom-color: var(--color-grey-lighter); }
+.bbr-root .bbr-abschnitte thead th,
+.bbr-root .bbr-3col thead th { color: var(--color-text); }
+.bbr-root .bbr-abschnitte th { color: var(--color-text); }
+.bbr-root .bbr-lohn-tabelle thead th { color: var(--color-text); border-bottom-color: var(--color-grey); }
+.bbr-root .bbr-lohn-tabelle td { border-bottom-color: var(--color-grey-lighter); }
+.bbr-root .bbr-grad-tabelle { color: var(--color-text); }
+.bbr-root .bbr-grad-tabelle thead th { color: var(--color-text); }
+/* Monatsdetails: dezente Disclosure im GSO-Blau */
+.bbr-root .bbr-monatsdetails > summary { color: var(--color-blue); }
+.bbr-root .bbr-monatsdetails > summary:hover { color: var(--color-blue-dark); }
+
+/* ----- Loeschbutton & Info-Schalter im GSO-Rot/-Blau ----- */
+.bbr-root .bbr-row-del {
+  border-color: var(--color-red-error);
+  background: var(--gso-rot-flaeche);
+  color: var(--color-red-error);
+}
+.bbr-root .bbr-row-del:hover:not(:disabled) {
+  background: var(--gso-rot-flaeche-hover);
+  border-color: var(--color-red-error);
+}
+.bbr-root .bbr-info-tip {
+  border-color: var(--color-blue-light);
+  background: var(--color-blue-lightest);
+  color: var(--color-blue-dark);
+}
+.bbr-root .bbr-info-tip:hover,
+.bbr-root .bbr-info-tip.is-open { background: var(--color-blue-lightest); border-color: var(--color-blue); }
+.bbr-root .bbr-tip-box {
+  background: var(--color-blue-lightest);
+  border-color: var(--color-blue-light);
+  border-left-color: var(--color-blue);
+}
+.bbr-root .bbr-tip-box p { color: var(--color-text); }
+
+/* ----- «Löhne berechnen»-Box ----- */
+.bbr-root .bbr-stufe2 {
+  background: var(--color-grey-gradient-start);
+  border-color: var(--color-grey-lighter);
+}
+.bbr-root .bbr-stufe2 p { color: var(--color-text); }
+.bbr-root .bbr-badge { background: var(--color-blue-lightest); color: var(--color-blue); }
+
+/* ----- Lecks aus dem Basis-CSS ----- */
+.bbr-root .bbr-periode { border-color: var(--color-grey-lighter); }
+.bbr-root ::selection { background: var(--color-blue-light); color: var(--color-text); }
+
+/* ---- Einbettung ---------------------------------------------------------- */
+/* Fläche und Abstand um den Rechner; bei Bedarf an die Seite anpassen */
+.bbr-root {
+  background: var(--color-grey-gradient-start);
+  padding: 24px 0 64px;
+  width: 100%;
+}
