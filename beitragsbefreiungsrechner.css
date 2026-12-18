@@ -90,8 +90,8 @@
 .bbr-wrap {
   width: 100%;
   max-width: 100%;
-  margin: 0 auto;
-  padding: 0 24px;
+  margin: 0;
+  padding: 0;
 }
 
 .bbr-tag {
@@ -657,7 +657,9 @@
 }
 
 /* ---------- Ergebnis ---------- */
-.bbr-result { border-radius: var(--radius); padding: 24px; margin-bottom: 8px; }
+/* Ergebnisbox (.bbr-verdict), Detailbox (.bbr-result) und die Bereiche darunter
+   (.bbr-bloecke) stehen als eigenständige Boxen mit einheitlich 16 px Abstand untereinander */
+.bbr-result { border-radius: var(--radius); padding: 24px; }
 .bbr-result-pos {
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -673,7 +675,7 @@
    Blau = Befreiung mit Unterbrüchen / wechselnd / teilweise, Grün = durchgehend 100 %. */
 .bbr-verdict {
   padding: 22px 24px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   border-radius: var(--radius);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-left: 5px solid var(--gray);
@@ -692,9 +694,8 @@
   color: var(--white);
 }
 .bbr-verdict-sub { color: var(--gray-light); font-size: 0.92rem; line-height: 1.5; }
-.bbr-result-neg .bbr-verdict { margin-bottom: 16px; }
 .bbr-result-fix { color: var(--light); margin-bottom: 14px; }
-.bbr-result-list { margin: 0 0 16px; padding-left: 0; list-style: none; display: grid; gap: 10px; }
+.bbr-result-list { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 10px; }
 .bbr-result-list li {
   padding: 12px 14px;
   background: rgba(0, 0, 0, 0.2);
@@ -985,7 +986,6 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width: 680px) {
-  .bbr-wrap { padding: 0 16px; }
   .bbr-card { padding: 22px 18px; }
   .bbr-h2 { font-size: 1.25rem; }
   .bbr-step-label { display: none; }
@@ -1136,10 +1136,15 @@
 }
 
 /* ----- Karten & Texte ----- */
+/* Kein äusserer Rahmen: Der Inhalt steht direkt auf der weissen Seite, die
+   Boxen darin (Ergebnis, Details, Hinweise) schliessen bündig mit dem Fliesstext ab */
+.bbr-root .bbr-stepper { margin-bottom: 24px; }
 .bbr-root .bbr-card {
-  background: var(--color-white);
-  border: 1px solid var(--color-grey-lighter);
-  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.12);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
 }
 .bbr-root .bbr-h2,
 .bbr-root .bbr-abschnitt-title { color: var(--color-text); }
@@ -1258,7 +1263,7 @@
 
 /* ----- Ergebnis-Boxen ----- */
 .bbr-root .bbr-result-pos {
-  background: var(--color-grey-lightest);
+  background: var(--color-white);
   border: 1px solid var(--color-grey-lighter);
 }
 .bbr-root .bbr-block { background: var(--color-white); border-color: var(--color-grey-lighter); }
@@ -1357,9 +1362,8 @@
 .bbr-root ::selection { background: var(--color-blue-light); color: var(--color-text); }
 
 /* ---- Einbettung ---------------------------------------------------------- */
-/* Fläche und Abstand um den Rechner; bei Bedarf an die Seite anpassen */
+/* Ohne eigene Hintergrundfläche und ohne Aussenabstand: Der Rechner steht
+   direkt im Content-Container der Seite und nutzt dessen volle Breite */
 .bbr-root {
-  background: var(--color-grey-gradient-start);
-  padding: 24px 0 64px;
   width: 100%;
 }

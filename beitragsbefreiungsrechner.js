@@ -2666,12 +2666,12 @@
     return { cls: 'is-blau', main: t('verdict_teil_main'), sub: t('verdict_teil_sub', { zeitraum, dauer }) };
   }
 
-  // Rote Ergebnisbox. Die Kontaktangaben stehen nicht hier, sondern bei allen
-  // Ergebnissen einmal in der Box «Fragen zum Ergebnis?» (fragenBox).
+  // Rote Ergebnisbox, darunter als eigener Bereich die Gründe. Die Kontaktangaben
+  // stehen bei allen Ergebnissen einmal in der Box «Fragen zum Ergebnis?» (fragenBox).
   function ablehnungBlock(main, sub, saetze) {
     return `
+      ${verdictCard({ cls: 'is-rot', main, sub })}
       <div class="bbr-result bbr-result-neg">
-        ${verdictCard({ cls: 'is-rot', main, sub })}
         <ul class="bbr-result-list">
           ${saetze.map(s => `<li>${s}</li>`).join('')}
         </ul>
@@ -2757,8 +2757,8 @@
     const sektionen = befreiungsHinweisSektionen(r).concat(lohn.hinweise);
     return `
       <div class="bbr-card">
+        ${verdictCard(befreiungsVerdict(r))}
         <div class="bbr-result bbr-result-pos">
-          ${verdictCard(befreiungsVerdict(r))}
           ${stufe1ResultTabellen(r)}
           ${lohn.tabellen}
         </div>
