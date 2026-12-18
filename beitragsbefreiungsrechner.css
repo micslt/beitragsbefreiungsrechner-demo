@@ -329,6 +329,26 @@
 .bbr-field-row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 22px; }
 .bbr-field-row > .bbr-field,
 .bbr-field-row > .bbr-question { flex: 1 1 220px; margin-bottom: 0; }
+/* Beschriftung und Feld in einer Zeile exakt auf gleicher Höhe (Geburtsdatum
+   neben Geschlecht): <label> und <p> mit identischer Zeilenhöhe und identischen
+   Abständen, die Auswahl-Buttons so hoch wie das Eingabefeld (42px). */
+.bbr-field-row > .bbr-field > label,
+.bbr-field-row > .bbr-question > .bbr-q-text {
+  display: block;
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: inherit;
+  line-height: 1.5;
+}
+.bbr-field-row > .bbr-question .bbr-radio {
+  box-sizing: border-box;
+  height: 42px;
+  min-height: 0;
+  margin: 0;
+  line-height: 1.5;
+  padding-top: 0;
+  padding-bottom: 0;
+}
 .bbr-inline-hinweis p { margin: 0; color: var(--gray-light); }
 .bbr-inline-hinweis p + p { margin-top: 8px; }
 .bbr-inline-hinweis ul { margin: 6px 0 0; padding-left: 20px; color: var(--gray-light); list-style: disc; }

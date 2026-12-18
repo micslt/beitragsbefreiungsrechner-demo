@@ -195,10 +195,9 @@
       'Arbeitsunfähigkeit doch länger dauert, kann der Anspruch zu einem späteren Zeitpunkt ' +
       'nochmals überprüft werden.',
     f4_ja:
-      'Eine Beitragsbefreiung kann nicht gewährt werden, da sich die betroffene Person während ' +
-      'der Arbeitsunfähigkeit im bezahlten oder unbezahlten Urlaub befand. Massgebend ist u. a., ' +
-      'ob im betreffenden Monat mehr Ferientage als Krankheitstage vorlagen. Trifft dies nicht zu, ' +
-      'können Sie die Frage mit «Nein» beantworten.',
+      'Bei bezahltem oder unbezahltem Urlaub während der Arbeitsunfähigkeit ist eine individuelle ' +
+      'Prüfung erforderlich. Massgebend ist unter anderem, ob im betreffenden Monat mehr Ferientage ' +
+      'als Krankheitstage vorlagen. Trifft dies nicht zu, können Sie die Frage mit «Nein» beantworten.',
     f5_ja:
       'Da eine Invalidenrente bezogen wird, kann dieser Punkt im Beitragsbefreiungsrechner nicht ' +
       'geprüft werden. Es handelt sich um einen Spezialfall. Bitte wenden Sie sich direkt an unsere ' +
@@ -497,6 +496,7 @@
     err_geschlecht: 'Bitte Geschlecht auswählen.',
     err_lohnart: 'Bitte die Lohnart auswählen.',
     err_eintritt12: 'Bitte angeben, ob die Person innerhalb der letzten 12 Monate eingetreten ist.',
+    eintritt_ungueltig: 'Das Eintrittsdatum ist ungültig. Bitte ein gültiges Datum (TT.MM.JJJJ) eingeben.',
     err_eintrittsdatum: 'Bitte ein gültiges Eintrittsdatum angeben.',
     err_ereignis_frage: 'Bitte geben Sie an, ob Krankheit und Unfall zum gleichen Ereignis gehören.',
     zeile_prefix: 'Zeile {n}: ',
@@ -558,10 +558,9 @@
       'n’est possible que si l’incapacité de travail dure plus de trois mois. Si l’incapacité de ' +
       'travail se prolonge malgré tout, le droit pourra être réexaminé ultérieurement.',
     f4_ja:
-      'Une libération des cotisations ne peut pas être accordée, car la personne concernée était en ' +
-      'congé payé ou non payé pendant l’incapacité de travail. Est notamment déterminant le fait que ' +
-      'le mois concerné compte plus de jours de vacances que de jours de maladie. Si tel n’est pas ' +
-      'le cas, vous pouvez répondre « Non » à la question.',
+      'En cas de congé payé ou non payé pendant l’incapacité de travail, un examen individuel est ' +
+      'nécessaire. Est notamment déterminant le fait que le mois concerné compte plus de jours de ' +
+      'vacances que de jours de maladie. Si tel n’est pas le cas, vous pouvez répondre « Non » à la question.',
     f5_ja:
       'Comme une rente d’invalidité est perçue, ce point ne peut pas être examiné dans le calculateur ' +
       'de libération des cotisations. Il s’agit d’un cas particulier. Veuillez vous adresser ' +
@@ -865,6 +864,7 @@
     err_geschlecht: 'Veuillez sélectionner le sexe.',
     err_lohnart: 'Veuillez sélectionner le type de salaire.',
     err_eintritt12: 'Veuillez indiquer si la personne est entrée en service au cours des 12 derniers mois.',
+    eintritt_ungueltig: 'La date d’entrée n’est pas valable. Veuillez saisir une date valable (JJ.MM.AAAA).',
     err_eintrittsdatum: 'Veuillez indiquer une date d’entrée valable.',
     err_ereignis_frage: 'Veuillez indiquer si la maladie et l’accident relèvent du même événement.',
     zeile_prefix: 'Ligne {n} : ',
@@ -926,10 +926,9 @@
       'possibile soltanto se l’incapacità al lavoro dura più di tre mesi. Qualora l’incapacità al ' +
       'lavoro dovesse comunque protrarsi, il diritto potrà essere riesaminato in un secondo momento.',
     f4_ja:
-      'L’esonero dai contributi non può essere concesso, poiché durante l’incapacità al lavoro la ' +
-      'persona interessata si trovava in congedo pagato o non pagato. È determinante, tra l’altro, ' +
-      'se nel mese in questione i giorni di vacanza erano più numerosi dei giorni di malattia. ' +
-      'In caso contrario può rispondere «No» alla domanda.',
+      'In caso di congedo pagato o non pagato durante l’incapacità al lavoro è necessaria una verifica ' +
+      'individuale. È determinante, tra l’altro, se nel mese in questione i giorni di vacanza erano ' +
+      'più numerosi dei giorni di malattia. In caso contrario può rispondere «No» alla domanda.',
     f5_ja:
       'Poiché viene percepita una rendita d’invalidità, questo punto non può essere verificato con ' +
       'il calcolatore dell’esonero dai contributi. Si tratta di un caso particolare. Voglia ' +
@@ -1230,6 +1229,7 @@
     err_geschlecht: 'Voglia selezionare il sesso.',
     err_lohnart: 'Voglia selezionare il tipo di salario.',
     err_eintritt12: 'Voglia indicare se la persona è entrata in servizio negli ultimi 12 mesi.',
+    eintritt_ungueltig: 'La data di entrata non è valida. Voglia inserire una data valida (GG.MM.AAAA).',
     err_eintrittsdatum: 'Voglia indicare una data di entrata valida.',
     err_ereignis_frage: 'Voglia indicare se malattia e infortunio appartengono allo stesso evento.',
     zeile_prefix: 'Riga {n}: ',
@@ -2281,7 +2281,7 @@
         <div class="bbr-field">
           <label for="bbr-eintritt">${t('eintrittsdatum_label')}</label>
           ${dateField({ id: 'bbr-eintritt', attr: 'data-s2="eintrittsdatum"', value: s.eintrittsdatum, min: toISO(aufDatumMin()), max: toISO(aufDatumMax()) })}
-          ${eintrittFehlerText() ? fehlerBox(eintrittFehlerText()) : ''}
+          <div id="bbr-eintritt-err">${eintrittFehlerText() ? fehlerBox(eintrittFehlerText()) : ''}</div>
         </div>` : ''}` : '';
     return `
       <div class="bbr-card">
@@ -2373,14 +2373,39 @@
     const txt = aufDatumFehler(field, iso, idx);
     return `<div class="bbr-date-err" data-err="${field}"${txt ? '' : ' hidden'}>${fehlerBox(txt)}</div>`;
   }
-  function updateAufDatumFehler(rowEl, field, iso) {
+  // eigen=true: Aufruf durch das Feld selbst (Eingabe/Verlassen). Sonst (Sammel-
+  // Aktualisierung aller Zeilen) bleibt eine Meldung «ungültiges Datum» stehen,
+  // bis im betroffenen Feld selbst wieder getippt wird.
+  function updateAufDatumFehler(rowEl, field, iso, eigen) {
     const el = rowEl.querySelector(`.bbr-date-err[data-err="${field}"]`);
     if (!el) return;
+    if (el.dataset.ungueltig === '1') {
+      if (!eigen) return;
+      delete el.dataset.ungueltig;
+    }
     const txt = aufDatumFehler(field, iso, Number(rowEl.dataset.idx));
     el.hidden = !txt;
     el.querySelector('p').textContent = txt;
     const inp = rowEl.querySelector(`.bbr-date-text[data-field="${field}"]`);
     if (inp) { if (txt) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); }
+  }
+
+  // Beim Verlassen eines «Von»-/«Bis»-Feldes: unvollständige oder unmögliche
+  // Eingabe (z.B. 31.06.2026, 29.02.2025) sofort direkt unter dem Feld melden.
+  // Gültige oder leere Eingabe: nur die fachlichen Prüfungen (wie bei der Eingabe).
+  // Die Meldung verschwindet mit der nächsten Eingabe im Feld.
+  function pruefeAufDatumBeimVerlassen(rowEl, field, inp) {
+    if (inp.disabled || !dateBadInput(inp)) {
+      updateAufDatumFehler(rowEl, field, dateValue(inp), true);
+      return;
+    }
+    const el = rowEl.querySelector(`.bbr-date-err[data-err="${field}"]`);
+    if (!el) return;
+    el.hidden = false;
+    el.dataset.ungueltig = '1';
+    el.querySelector('p').textContent = t('zeile_prefix', { n: Number(rowEl.dataset.idx) + 1 }) +
+      t(field === 'von' ? 'val_von_ungueltig' : 'val_bis_ungueltig');
+    inp.setAttribute('aria-invalid', 'true');
   }
 
   function periodeRow(p, i) {
@@ -3280,8 +3305,48 @@
     return null;
   }
 
+  // Ungültige Datumseingaben (unvollständig oder unmöglich, z.B. 31.06.2026)
+  // stehen nicht im state und gingen bei einem Re-Render im selben Schritt
+  // (z.B. Wechsel von «Grund», «bis auf weiteres», Sprache) samt Fehlermeldung
+  // verloren. Deshalb vorher merken und danach wieder einsetzen und melden.
+  function ungueltigeDatenMerken() {
+    const liste = [];
+    root.querySelectorAll('.bbr-date-text').forEach(el => {
+      if (el.disabled || !dateBadInput(el)) return;
+      const zeile = el.closest('.bbr-periode');
+      const sel = el.id ? '#' + el.id
+        : (zeile && el.dataset.field) ? `.bbr-periode[data-idx="${zeile.dataset.idx}"] [data-field="${el.dataset.field}"]`
+        : null;
+      if (sel) liste.push({ sel, wert: el.value });
+    });
+    return { liste, zeilen: root.querySelectorAll('.bbr-periode').length };
+  }
+  function zeigeEintrittUngueltig(el) {
+    const err = root.querySelector('#bbr-eintritt-err');
+    if (!err) return;
+    el.setAttribute('aria-invalid', 'true');
+    err.innerHTML = fehlerBox(t('eintritt_ungueltig'));
+  }
+  function ungueltigeDatenWiederherstellen(merk) {
+    // Zeile gelöscht/hinzugefügt: Zeilennummern stimmen nicht mehr überein
+    const zeilenGleich = root.querySelectorAll('.bbr-periode').length === merk.zeilen;
+    merk.liste.forEach(m => {
+      const el = root.querySelector(m.sel);
+      if (!el || el.disabled) return;
+      const zeile = el.closest('.bbr-periode');
+      if (zeile && !zeilenGleich) return;
+      el.value = m.wert;
+      const maske = el.parentNode.querySelector('.bbr-date-mask');
+      if (maske) maske.innerHTML = datumMaskeHtml(m.wert);
+      if (zeile) pruefeAufDatumBeimVerlassen(zeile, el.dataset.field, el);
+      else if (el.id === 'bbr-gb') updatePersonWarn(true);
+      else if (el.dataset.s2) zeigeEintrittUngueltig(el);
+    });
+  }
+
   function render() {
     const fokus = renderSchritt === state.step ? fokusSelektor() : null;
+    const merk = renderSchritt === state.step ? ungueltigeDatenMerken() : null;
     renderSchritt = state.step;
     root.classList.add('bbr-root');
     root.setAttribute('lang', I18N.sprache());
@@ -3298,6 +3363,7 @@
         ${body}
       </div>`;
     bind();
+    if (merk) ungueltigeDatenWiederherstellen(merk);
     if (fokus) {
       const ziel = root.querySelector(fokus);
       if (ziel && !ziel.disabled) { try { ziel.focus({ preventScroll: true }); } catch (e) { /* ignorieren */ } }
@@ -3420,14 +3486,20 @@
             render();
             return;
           }
-          else if (f === 'von') { p.von = dateValue(inp); updateAufDatumFehler(rowEl, 'von', p.von); refreshTage(rowEl, idx); update720Warn(); }
-          else if (f === 'bis') { p.bis = dateValue(inp); updateAufDatumFehler(rowEl, 'bis', p.bis); refreshTage(rowEl, idx); update720Warn(); }
+          else if (f === 'von') { p.von = dateValue(inp); updateAufDatumFehler(rowEl, 'von', p.von, true); refreshTage(rowEl, idx); update720Warn(); }
+          else if (f === 'bis') { p.bis = dateValue(inp); updateAufDatumFehler(rowEl, 'bis', p.bis, true); refreshTage(rowEl, idx); update720Warn(); }
           else if (f === 'grad') {
             const digits = gradEingabe(inp.value, p.grad);
             if (inp.value !== digits) inp.value = digits;
             p.grad = digits;
           }
           else if (f === 'baw') { p.bisAufWeiteres = inp.checked; render(); return; }
+          // Datum geändert: die Sammelmeldung beim Button «Anspruch prüfen» ist
+          // überholt und verschwindet (geprüft wird beim Verlassen und beim Klick neu)
+          if (f === 'von' || f === 'bis') {
+            const sammel = root.querySelector('#bbr-auf-error');
+            if (sammel) sammel.innerHTML = '';
+          }
           updateAddButton();
         });
         // Einfügen (Copy & Paste) ins Prozentfeld: nur als Ganzes gültige Werte übernehmen
@@ -3441,6 +3513,10 @@
           inp.value = neu;
           inp.dispatchEvent(new Event('input', { bubbles: true }));
         });
+        // Datumsfelder: ungültige Eingabe direkt beim Verlassen des Feldes melden
+        if (f === 'von' || f === 'bis') {
+          inp.addEventListener('blur', () => pruefeAufDatumBeimVerlassen(rowEl, f, inp));
+        }
       });
     });
 
@@ -3463,9 +3539,20 @@
       const key = el.dataset.s2;
       if (el.classList.contains('bbr-date-text')) {
         // Datum: nur beim Verlassen neu rendern (sonst bricht die Jahreingabe ab)
-        el.addEventListener('input', () => { state.stufe2[key] = dateValue(el); });
+        el.addEventListener('input', () => {
+          state.stufe2[key] = dateValue(el);
+          // Meldung «ungültiges Datum» verschwindet, sobald wieder getippt wird
+          const err = root.querySelector('#bbr-eintritt-err');
+          if (err && el.getAttribute('aria-invalid') === 'true') { err.innerHTML = ''; el.removeAttribute('aria-invalid'); }
+        });
         el.addEventListener('change', () => { state.stufe2[key] = dateValue(el); });
-        el.addEventListener('blur', () => { state.stufe2[key] = dateValue(el); render(); });
+        el.addEventListener('blur', () => {
+          // Unvollständige oder unmögliche Eingabe (z.B. 31.06.2026) bleibt beim
+          // Re-Render stehen und wird direkt unter dem Feld gemeldet
+          // (ungueltigeDatenWiederherstellen in render()).
+          state.stufe2[key] = dateValue(el);
+          render();
+        });
       } else {
         const ev = el.tagName === 'SELECT' ? 'change' : 'input';
         el.addEventListener(ev, () => {
